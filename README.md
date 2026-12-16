@@ -11,6 +11,7 @@ Maytapi is a WhatsApp Unofficial API that lets you send and receive WhatsApp mes
 [Credentials](#credentials)
 [Compatibility](#compatibility)
 [Usage](#usage)
+[Example workflows](#example-workflows)
 [Resources](#resources)
 
 ## Installation
@@ -150,6 +151,38 @@ You need a Maytapi account. You can sign up at [maytapi.com](https://maytapi.com
 - **Maytapi Trigger**: copy the trigger's **Production URL** from n8n and set it as the webhook URL of your product or phone in the [Maytapi console](https://console.maytapi.com/), then activate the workflow. The trigger does not change your Maytapi webhook settings by itself.
 - **Bulk sending**: add a delay between messages (for example with a **Wait** node inside a **Loop Over Items** node) and only message people who agreed to hear from you.
 - **AI Agent**: the Maytapi node can be connected to the n8n AI Agent as a tool.
+
+## Example workflows
+
+The Maytapi Trigger outputs, among others, these fields for a message event: `fromMe`, `messageType`, `messageText`, `conversation` (the chat ID to reply to), `fromNumber`, `fromName` and `messageId`. For message status events it outputs one item per status update with `messageId`, `ackStatus` and `conversation`.
+
+### 1. Auto-reply to incoming messages
+
+1. **Maytapi Trigger**: Events = **Message Event**. Set the trigger's Production URL as the webhook in the Maytapi console.
+2. **If**: continue only when `{{ $json.fromMe }}` is `false` and `{{ $json.messageType }}` equals `text`, so the workflow does not answer its own messages.
+3. **Maytapi**: Resource **Message**, Operation **Send**, Message Type **Text**, To Phone Number `{{ $('Maytapi Trigger').item.json.conversation }}`, Message `Thanks for your message! We will get back to you shortly.`
+
+### 2. Answer WhatsApp messages with an AI agent
+
+1. **Maytapi Trigger** and **If** as in example 1.
+2. **AI Agent**: Prompt `{{ $json.messageText }}`. Connect a chat model and a **Simple Memory** node with the session key `{{ $('Maytapi Trigger').item.json.conversation }}`, so each chat keeps its own history.
+3. **Maytapi**: Message → **Send**, Message Type **Text**, To Phone Number `{{ $('Maytapi Trigger').item.json.conversation }}`, Message `{{ $json.output }}`.
+
+### 3. Send messages from a spreadsheet
+
+1. **Manual Trigger** (or **Schedule Trigger**).
+2. **Google Sheets** (or any data source): read rows with `phone` and `message` columns.
+3. **Loop Over Items** with batch size 1.
+4. **Maytapi**: Message → **Send**, Message Type **Text**, To Phone Number `{{ $json.phone }}`, Message `{{ $json.message }}`.
+5. **Wait**: a few seconds between messages, then back to **Loop Over Items**.
+
+Only message people who agreed to hear from you.
+
+### 4. Track delivery and read status
+
+1. **Maytapi Trigger**: Events = **Message Status (ACK)**.
+2. Each output item has `messageId`, `ackStatus` (for example `delivered`, `read`, `played`) and `conversation`.
+3. Store or update the status in a spreadsheet or database using `messageId` as the key, for example with the **Google Sheets** node's **Append or Update Row** operation.
 
 ## Resources
 

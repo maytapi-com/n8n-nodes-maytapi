@@ -1,6 +1,6 @@
 {
 	"name": "@maytapi/n8n-nodes-maytapi",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"description": "n8n community node for the Maytapi WhatsApp Unofficial API: send messages, manage contacts, groups, communities, channels and stories, and trigger workflows from WhatsApp events.",
 	"license": "MIT",
 	"homepage": "https://maytapi.com",

@@ -8,7 +8,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
 
-// Maytapi webhook gövdesi (yalnız kullanılan alanlar)
+// Maytapi webhook body (only the fields used here)
 interface MaytapiWebhookMessage {
 	id?: string;
 	type?: string;
@@ -123,20 +123,20 @@ export class MaytapiTrigger implements INodeType {
 		],
 	};
 
-	// Webhook adresi Maytapi'ye otomatik kaydedilmez: kullanıcı n8n'deki adresi Maytapi konsolunda
-	// ürüne veya telefona kendisi verir (mevcut webhook ayarları habersizce değişmesin diye).
-	// Bu yüzden yaşam döngüsü metotları Maytapi'ye istek göndermez.
+	// The webhook URL is not registered on Maytapi automatically: users set the n8n URL on their
+	// product or phone in the Maytapi console, so existing webhook settings never change silently.
+	// The lifecycle methods therefore make no requests to Maytapi.
 	webhookMethods = {
 		default: {
 			async checkExists(): Promise<boolean> {
-				// Webhook kullanıcı tarafından Maytapi konsolunda ayarlanır; n8n'in create() çağırmasına gerek yok
+				// The webhook is set by the user in the Maytapi console; n8n does not need to call create()
 				return true;
 			},
 			async create(): Promise<boolean> {
 				return true;
 			},
 			async delete(): Promise<boolean> {
-				// Maytapi'deki webhook ayarına dokunulmaz
+				// The webhook setting on Maytapi is left untouched
 				return true;
 			},
 		},
@@ -146,22 +146,22 @@ export class MaytapiTrigger implements INodeType {
 		const bodyData = this.getBodyData() as MaytapiWebhookBody;
 		const events = this.getNodeParameter('events') as string[];
 
-		// Event türünü belirle
+		// Determine the event type
 		let eventType: string | undefined;
 
 		if (bodyData.type === 'message') {
-			// Message subtypes kontrolü - subtype/storyId'ye göre event türü belirle
+			// Classify messages by subtype / storyId
 			if (bodyData.message?.subtype && bodyData.message.subtype.includes('group/')) {
 				eventType = 'group'; // group/invite, group/leave, group/add, etc.
 			} else if (bodyData.message?.subtype && bodyData.message.subtype.includes('call/')) {
 				eventType = 'call'; // call/miss, call/incoming, call/outgoing, etc.
 			} else if (bodyData.message?.storyId) {
-				eventType = 'story'; // Story events - message.storyId varsa
+				eventType = 'story'; // Story events: message.storyId is present
 			} else if (bodyData.message?.type === 'info') {
-				// Diğer info mesajları kontrol et
+				// Other info messages
 				eventType = 'group';
 			} else {
-				eventType = 'message'; // Normal mesaj
+				eventType = 'message'; // Regular message
 			}
 		} else if (bodyData.type === 'ack') {
 			eventType = 'ack';
@@ -169,22 +169,22 @@ export class MaytapiTrigger implements INodeType {
 			eventType = bodyData.type; // Fallback
 		}
 
-		// Event türü seçilen events listesinde var mı kontrol et
+		// Drop events that are not selected in the node's Events list
 		if (eventType && !events.includes(eventType)) {
 			return {};
 		}
 
-		// Not: phone_id filtresi kapalı; üründeki tüm telefonların olayları geçer.
+		// Note: there is no phone_id filter; events from every phone of the product pass through.
 
-		// Response data'yı formatla
+		// Build the output
 		const returnData: IDataObject = {
 			body: bodyData as IDataObject,
 			headers: this.getHeaderData() as IDataObject,
 			query: this.getQueryData() as IDataObject,
-			eventType, // Hangi event tipinde geldiğini belirt
+			eventType, // Which event type was received
 		};
 
-		// Event tipine göre ek bilgi ekle
+		// Add event-specific fields
 		if (eventType === 'message' && bodyData.message) {
 			returnData.messageType = bodyData.message.type;
 			returnData.messageSubtype = bodyData.message.subtype;
@@ -197,7 +197,7 @@ export class MaytapiTrigger implements INodeType {
 			returnData.fromMe = bodyData.message.fromMe;
 			returnData.conversation = bodyData.conversation;
 			returnData.conversationName = bodyData.conversation_name;
-			returnData.participant = bodyData.message.participant; // Group mesajlarında kim gönderdi
+			returnData.participant = bodyData.message.participant; // Who sent the message in a group
 		}
 
 		if (bodyData.type === 'ack' && bodyData.ack) {
@@ -206,8 +206,8 @@ export class MaytapiTrigger implements INodeType {
 			returnData.timestamp = bodyData.ack.timestamp;
 		}
 
-		// 22 Eki 2026: gercek ack govdesi { type:'ack', product_id, phone_id, data:[{ ackCode, ackType, chatId, msgId, rxid, time }] }
-		// (bodyData.ack alani yok). data birden fazla ack tasiyabilir; her kayit icin ayri item uretilir.
+		// Real ack body: { type:'ack', product_id, phone_id, data:[{ ackCode, ackType, chatId, msgId, rxid, time }] }
+		// (there is no bodyData.ack field). data can hold several acks; one item is produced per ack.
 		if (bodyData.type === 'ack' && Array.isArray(bodyData.data) && bodyData.data.length) {
 			const ackItems: INodeExecutionData[] = bodyData.data.map((ack) => ({
 				json: {
@@ -230,7 +230,7 @@ export class MaytapiTrigger implements INodeType {
 			returnData.groupId = bodyData.conversation;
 			returnData.groupName = bodyData.conversation_name;
 			returnData.groupAction = bodyData.message?.subtype; // group/invite, group/leave, group/add, etc.
-			returnData.participant = bodyData.message?.participant; // Kim eklendi/çıkarıldı
+			returnData.participant = bodyData.message?.participant; // Who was added or removed
 			returnData.messageId = bodyData.message?.id;
 			returnData.timestamp = bodyData.timestamp;
 		}

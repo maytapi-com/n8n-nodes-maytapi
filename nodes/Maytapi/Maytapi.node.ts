@@ -59,7 +59,7 @@ export class Maytapi implements INodeType {
 							name: 'Chat',
 							value: 'chat',
 						},
-						// 22 Eki 2026: doc Community / Channel Chat Operations
+						// Maytapi API docs: Community / Channel Chat Operations
 						{
 							name: 'Community',
 							value: 'community',
@@ -72,7 +72,7 @@ export class Maytapi implements INodeType {
 							name: 'Group',
 							value: 'group',
 						},
-						// 22 Eki 2026: dokumandaki Labels / Presences / Business Catalog gruplari
+						// Maytapi API docs: Labels / Presences / Business Catalog
 						{
 							name: 'Label',
 							value: 'label',
@@ -293,7 +293,7 @@ export class Maytapi implements INodeType {
 							description: 'Check if phone numbers are on WhatsApp',
 							action: 'Check phone numbers',
 						},
-						// 22 Eki 2026: dokumandaki eksik contact uclari
+						// Additional contact endpoints from the API docs
 						{
 							name: 'Delete Profile Image',
 							value: 'deleteProfileImage',
@@ -488,7 +488,7 @@ export class Maytapi implements INodeType {
 					placeholder: 'https://yourwebsite.com/picture.png',
 					description: 'URL of the image to set as profile picture (suggest 512x512 square images)',
 				},
-				// 22 Eki 2026: dokumandaki eksik contact alanlari
+				// Additional contact fields from the API docs
 				{
 					displayName: 'Filter',
 					name: 'contactType',
@@ -714,7 +714,7 @@ export class Maytapi implements INodeType {
 							description: 'Pin or unpin chat',
 							action: 'Pin chat',
 						},
-						// 22 Eki 2026: dokumandaki eksik chat uclari
+						// Additional chat endpoints from the API docs
 						{
 							name: 'Set Disappearing Messages',
 							value: 'disappearingChat',
@@ -2083,7 +2083,7 @@ export class Maytapi implements INodeType {
 					placeholder: '905301234567@c.us or 905301234567-1234567890@g.us',
 					description: 'Conversation ID (user: phone@c.us, group: groupid@g.us)',
 				},
-				// 22 Eki 2026: dokumandaki eksik chat alanlari
+				// Additional chat fields from the API docs
 				{
 					displayName: 'Days',
 					name: 'days',
@@ -3246,7 +3246,7 @@ export class Maytapi implements INodeType {
 							description: 'Get information about an ongoing or finished call',
 							action: 'Get call',
 						},
-						// 22 Eki 2026: doc Call Operations
+						// API docs: Call Operations
 						{
 							name: 'Get Many',
 							value: 'getCalls',
@@ -3477,7 +3477,7 @@ export class Maytapi implements INodeType {
 					placeholder: '12',
 					description: 'Phone ID to get logs for',
 				},
-				// 22 Eki 2026: doc /logs sorgu alanlari (page, type, pageLimit, from, to, after)
+				// API docs: /logs query fields (page, type, pageLimit, from, to, after)
 				{
 					displayName: 'Page',
 					name: 'logsPage',
@@ -3581,7 +3581,7 @@ export class Maytapi implements INodeType {
 							description: 'Connect with phone number instead of QR',
 							action: 'Connect with phone number',
 						},
-						// 22 Eki 2026: doc Session Information Getters
+						// API docs: Session Information Getters
 						{
 							name: 'Get New Chat Limit',
 							value: 'getNewChatLimit',
@@ -5028,8 +5028,8 @@ export class Maytapi implements INodeType {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
 
-		// Parametre değerleri alan tipine göre farklı (string, number, boolean, collection) olduğundan
-		// tek noktadan gevşek tipli okunur.
+		// Parameter values differ by field type (string, number, boolean, collection),
+		// so they are read loosely typed through a single helper.
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const getParam = (name: string, index: number, fallback?: unknown): any =>
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -5092,7 +5092,7 @@ export class Maytapi implements INodeType {
 							const replyToText = getParam('replyToText', i, '');
 							const mentionEveryone = getParam('mentionEveryone', i, false);
 
-							// Doc (Mention Everyone Message): grupta herkesi etiketlemek için mesaja @all eklenir
+							// API docs (Mention Everyone Message): @all is added to the message to mention everyone in a group
 							if (mentionEveryone && !/(^|\s)@all(\s|$)/.test(String(body.message))) {
 								body.message = `@all ${body.message}`;
 							}
@@ -5241,7 +5241,7 @@ export class Maytapi implements INodeType {
 
 							if (buttonFooter) body.footer = buttonFooter;
 							if (buttonTitle) body.title = buttonTitle;
-							// Doc: isteğe bağlı media (resim/video/doküman URL'si)
+							// API docs: optional media (image/video/document URL)
 							if (buttonMedia) body.media = buttonMedia;
 							break;
 						}
@@ -5278,7 +5278,7 @@ export class Maytapi implements INodeType {
 
 							body.message = carouselMessage;
 
-							// Parse JSON cards (doc: max 10 kart, kart başına max 5 buton, her kartta media zorunlu)
+							// Parse JSON cards (API docs: max 10 cards, max 5 buttons per card, media required on every card)
 							let cards = [];
 							try {
 								cards = JSON.parse(carouselCardsJson);
@@ -5304,7 +5304,7 @@ export class Maytapi implements INodeType {
 						}
 
 						case 'comment': {
-							// Doc: to_number duyuru grubu, reply_to duyuru mesajının id'si
+							// API docs: to_number is the announcement group, reply_to is the id of the announcement message
 							const commentMessage = getParam('commentMessage', i);
 							const commentReplyTo = getParam('commentReplyTo', i);
 
@@ -5313,7 +5313,7 @@ export class Maytapi implements INodeType {
 							break;
 						}
 
-						// KANAL MESAJLARI (doc: type değerleri channel_* şeklinde)
+						// CHANNEL MESSAGES (API docs: type values are channel_*)
 						case 'channelInvite': {
 							body.type = 'channel_invite';
 							body.channelId = getParam('channelId', i);
@@ -5549,7 +5549,7 @@ export class Maytapi implements INodeType {
 
 				// CONTACT OPERATIONS
 				else if (resource === 'contact' && operation === 'getContacts') {
-					// 22 Eki 2026: dokumandaki type filtresi (group | contact)
+					// API docs: type filter (group or contact)
 					const contactType = getParam('contactType', i, '');
 					const contactQs: IDataObject = contactType ? { type: contactType } : {};
 					responseData = await makeApiRequest.call(this, 'GET', `/${phoneId}/getContacts`, {}, contactQs);
@@ -5572,7 +5572,7 @@ export class Maytapi implements INodeType {
 					const imageUrl = getParam('imageUrl', i);
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/setProfileImage`, { image: imageUrl });
 				}
-				// 22 Eki 2026: dokumandaki eksik contact uclari
+				// Additional contact endpoints from the API docs
 				else if (resource === 'contact' && operation === 'deleteProfileImage') {
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/deleteProfileImage`, {});
 				} else if (resource === 'contact' && operation === 'getBlockedContacts') {
@@ -5632,7 +5632,7 @@ export class Maytapi implements INodeType {
 					const productId = getParam('productId', i);
 					responseData = await makeApiRequest.call(this, 'GET', `/${phoneId}/catalog/getProduct/${productId}`);
 				} else if (resource === 'catalog' && (operation === 'addProduct' || operation === 'editProduct')) {
-					// Doc: addProduct alanlari duz govdede, editProduct { productId, data: {...} }
+					// API docs: addProduct takes the fields in a flat body, editProduct takes { productId, data: {...} }
 					const productData: IDataObject = {};
 					const productName = getParam('productName', i, '');
 					const productDescription = getParam('productDescription', i, '');
@@ -5665,7 +5665,7 @@ export class Maytapi implements INodeType {
 					const productImageUrl = getParam('productImageUrl', i);
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/catalog/addProductImage`, { productId, imageUrl: productImageUrl });
 				} else if (resource === 'catalog' && operation === 'removeProductImage') {
-					// Doc: imageUrl deprecated, index kullanilir
+					// API docs: imageUrl is deprecated, index is used
 					const productId = getParam('productId', i);
 					const productImageIndex = getParam('productImageIndex', i, 0);
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/catalog/removeProductImage`, { productId, index: productImageIndex });
@@ -5720,7 +5720,7 @@ export class Maytapi implements INodeType {
 					const businessPath = targetConversationId ? `/${phoneId}/getBusinessProfile/${targetConversationId}` : `/${phoneId}/getBusinessProfile`;
 					responseData = await makeApiRequest.call(this, 'GET', businessPath);
 				} else if (resource === 'catalog' && operation === 'setBusinessProfile') {
-					// Doc: tum alanlar istege bagli, yalniz verilenler degisir
+					// API docs: all fields are optional, only the given ones change
 					const businessBody: IDataObject = {};
 					const businessDescription = getParam('businessDescription', i, '');
 					const businessAddress = getParam('businessAddress', i, '');
@@ -5743,7 +5743,7 @@ export class Maytapi implements INodeType {
 						} catch (error) {
 							throw new NodeOperationError(this.getNode(), `Invalid JSON in Business Hours: ${error.message}`);
 						}
-						// bos {} varsayilani gonderilmez
+						// Do not send the empty {} default
 						if (businessHours && Object.keys(businessHours).length) businessBody.businessHours = businessHours;
 					}
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/setBusinessProfile`, businessBody);
@@ -5753,7 +5753,7 @@ export class Maytapi implements INodeType {
 				else if (resource === 'chat' && operation === 'getConversations') {
 					const page = getParam('page', i, 0);
 					const queryParams: IDataObject = page !== 0 ? { page } : {};
-					// 22 Eki 2026: dokumandaki days filtresi
+					// API docs: days filter
 					const days = getParam('days', i, 0);
 					if (days) queryParams.days = days;
 					responseData = await makeApiRequest.call(this, 'GET', `/${phoneId}/getConversations`, {}, queryParams);
@@ -5769,7 +5769,7 @@ export class Maytapi implements INodeType {
 					if (count !== 20) queryParams.count = count;
 					if (author) queryParams.author = author;
 					if (fromMe !== false) queryParams.fromMe = fromMe;
-					// 22 Eki 2026: dokumandaki fromCache / fresh
+					// API docs: fromCache / fresh
 					const fromCache = getParam('fromCache', i, false);
 					const fresh = getParam('fresh', i, false);
 					if (fromCache) queryParams.fromCache = true;
@@ -5814,7 +5814,7 @@ export class Maytapi implements INodeType {
 					// duration is required only when action is 'mute'
 					if (actionType === 'mute') {
 						let duration = getParam('duration', i);
-						// 22 Eki 2026: doc saniye ister (28800 / 604800 / 0); eski workflow'lardaki string degerleri cevir
+						// API docs expect seconds (28800 / 604800 / 0); convert legacy string values from older workflows
 						const legacyDurations: Record<string, number> = { '8_hours': 28800, '1_week': 604800, forever: 0 };
 						if (typeof duration === 'string' && legacyDurations[duration] !== undefined) duration = legacyDurations[duration];
 						body.duration = duration;
@@ -5826,7 +5826,7 @@ export class Maytapi implements INodeType {
 
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/clearConversations/${conversationId}`, {});
 				}
-				// 22 Eki 2026: dokumandaki eksik chat uclari
+				// Additional chat endpoints from the API docs
 				else if (resource === 'chat' && operation === 'disappearingChat') {
 					const conversationId = getParam('conversationId', i);
 					const ephemeral = getParam('ephemeral', i);
@@ -6125,7 +6125,7 @@ export class Maytapi implements INodeType {
 
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/call/createCallLink`, body);
 				}
-				// 22 Eki 2026: doc Call Operations
+				// API docs: Call Operations
 				else if (resource === 'call' && operation === 'getCalls') {
 					const callQs: IDataObject = {};
 					const callFull = getParam('callFull', i, false);
@@ -6147,7 +6147,7 @@ export class Maytapi implements INodeType {
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/call/start`, { to_number: callToNumber, duration: callDuration });
 				}
 
-				// COMMUNITY OPERATIONS (22 Eki 2026, doc Community Chat Operations)
+				// COMMUNITY OPERATIONS (API docs: Community Chat Operations)
 				else if (resource === 'community' && operation === 'createCommunity') {
 					const communityBody: IDataObject = {
 						name: getParam('communityName', i),
@@ -6222,7 +6222,7 @@ export class Maytapi implements INodeType {
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/deactiveCommunity`, { conversation_id: communityId });
 				}
 
-				// CHANNEL OPERATIONS (22 Eki 2026, doc Channel Chat Operations)
+				// CHANNEL OPERATIONS (API docs: Channel Chat Operations)
 				else if (resource === 'channel' && operation === 'createChannel') {
 					const channelBody: IDataObject = { name: getParam('channelName', i) };
 					if (!channelBody.name) throw new NodeOperationError(this.getNode(), 'Name is required to create a channel');
@@ -6296,7 +6296,7 @@ export class Maytapi implements INodeType {
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/channel/acceptAdminInvite`, { conversation_id: channelConversationId });
 				}
 
-				// STORY OPERATIONS (22 Eki 2026, doc Story Operations (Beta))
+				// STORY OPERATIONS (API docs: Story Operations (Beta))
 				else if (resource === 'story' && operation === 'createStory') {
 					const splitNumbers = (value: string): string[] =>
 						value
@@ -6382,7 +6382,7 @@ export class Maytapi implements INodeType {
 					const body: IDataObject = { ack_delivery: ackDelivery };
 					responseData = await makeApiRequest.call(this, 'POST', '/setAckPreference', body);
 				} else if (resource === 'account' && (operation === 'getLogs' || operation === 'getPhoneLogs')) {
-					// 22 Eki 2026: doc /logs sorgu alanlari
+					// API docs: /logs query fields
 					const logsQs: IDataObject = {};
 					const logsPage = getParam('logsPage', i, 0);
 					const logsType = getParam('logsType', i, '');
@@ -6408,7 +6408,7 @@ export class Maytapi implements INodeType {
 				else if (resource === 'session' && operation === 'getStatus') {
 					responseData = await makeApiRequest.call(this, 'GET', `/${phoneId}/status`);
 				} else if (resource === 'session' && operation === 'getScreen') {
-					// Görsel uçları için doğrudan binary istek (token credential authenticate ile eklenir)
+					// Binary request for image endpoints
 					const imageResponse: Buffer = await makeApiRequest.call(this, 'GET', `/${phoneId}/screen`, {}, {}, true);
 
 					const binaryData = await this.helpers.prepareBinaryData(imageResponse, `screen_${phoneId}_${Date.now()}.png`, 'image/png');
@@ -6420,7 +6420,7 @@ export class Maytapi implements INodeType {
 					});
 					continue;
 				} else if (resource === 'session' && operation === 'getQRCode') {
-					// Görsel uçları için doğrudan binary istek (token credential authenticate ile eklenir)
+					// Binary request for image endpoints
 					const imageResponse: Buffer = await makeApiRequest.call(this, 'GET', `/${phoneId}/qrCode`, {}, {}, true);
 
 					const binaryData = await this.helpers.prepareBinaryData(imageResponse, `qrcode_${phoneId}_${Date.now()}.png`, 'image/png');
@@ -6438,7 +6438,7 @@ export class Maytapi implements INodeType {
 					const body: IDataObject = { number: phoneNumber };
 					responseData = await makeApiRequest.call(this, 'POST', `/${phoneId}/connectWithPhoneNumber`, body);
 				} else if (resource === 'session' && operation === 'getNewChatLimit') {
-					// 22 Eki 2026: doc Session Information Getters
+					// API docs: Session Information Getters
 					responseData = await makeApiRequest.call(this, 'GET', `/${phoneId}/getNewChatLimit`);
 				} else {
 					throw new NodeOperationError(this.getNode(), `Unsupported operation: ${operation} for resource: ${resource}`);
@@ -6450,7 +6450,7 @@ export class Maytapi implements INodeType {
 					returnData.push({ json: { error: error.message }, pairedItem: { item: i } });
 					continue;
 				}
-				// API hataları (NodeApiError) olduğu gibi korunur, item index eklenir
+				// Keep the API error details and add the item index
 				if (error.context) {
 					error.context.itemIndex = i;
 				}

@@ -13,9 +13,9 @@ import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 type MaytapiContext = IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions | IWebhookFunctions;
 
 /**
- * Tüm Maytapi API çağrıları buradan geçer.
- * URL: https://api.maytapi.com/api/{productId}{endpoint}, token `x-maytapi-key` başlığında (credential authenticate ile eklenir).
- * binary=true ise cevap Buffer olarak döner (QR kodu, ekran görüntüsü gibi görsel uçlar).
+ * All Maytapi API calls go through this function.
+ * URL: https://api.maytapi.com/api/{productId}{endpoint}; the token is sent in the `x-maytapi-key` header (added by the credential's authenticate).
+ * With binary=true the response is returned as a Buffer (image endpoints such as QR code and screenshot).
  */
 export async function makeApiRequest(
 	this: MaytapiContext,
@@ -47,13 +47,13 @@ export async function makeApiRequest(
 		options.json = true;
 	}
 
-	// GET isteklerinde boş gövde gönderme
+	// Do not send an empty body with GET requests
 	if (method !== 'GET' || (Array.isArray(body) ? body.length : Object.keys(body).length)) {
 		options.body = body;
 	}
 
-	// Maytapi bazı hata mesajlarına API token'ını ekliyor (ör. "...listPhones?token=..."); hata ekranına
-	// ve çalıştırma geçmişine token sızmasın diye hata içeriklerinde token gizlenir.
+	// Maytapi adds the API token to some error messages (e.g. "...listPhones?token="); the token is
+	// redacted from error content so it does not leak into the error view or the execution history.
 	const token = String(credentials.token ?? '');
 	const redact = <T>(value: T): T => {
 		if (!token || value === undefined || value === null) return value;
@@ -68,13 +68,13 @@ export async function makeApiRequest(
 			throw new NodeOperationError(this.getNode(), 'Could not connect to Maytapi API. Please check your internet connection.');
 		}
 
-		// n8n hatayı farklı biçimlerde sarabiliyor (httpCode string olabilir, API gövdesi cause içinde olabilir)
+		// n8n may wrap the error in different shapes (httpCode can be a string, the API body can be inside cause)
 		const rawStatus = error.response?.status ?? error.response?.statusCode ?? error.cause?.response?.status ?? error.httpCode;
 		const statusCode = rawStatus !== undefined && rawStatus !== null ? Number(rawStatus) : undefined;
 		const httpCode = statusCode ? String(statusCode) : undefined;
 
 		let errorBody = error.response?.data ?? error.response?.body ?? error.cause?.response?.data ?? error.cause?.response?.body;
-		// Binary isteklerde hata gövdesi de ham bayt olarak gelir; metne çevrilir
+		// For binary requests the error body also arrives as raw bytes; convert it to text
 		if (errorBody instanceof ArrayBuffer || Buffer.isBuffer(errorBody)) {
 			errorBody = Buffer.from(errorBody as ArrayBuffer).toString('utf8');
 		}
@@ -87,7 +87,7 @@ export async function makeApiRequest(
 		}
 		errorBody = redact(errorBody);
 
-		// Maytapi'nin açıklayıcı mesajı (ör. "You dont own the phone[...]"), token gizlenmiş olarak
+		// Maytapi's descriptive message (e.g. "You dont own the phone[...]"), with the token redacted
 		const apiMessage: string | undefined = errorBody?.message ?? (error.description ? redact(String(error.description)) : undefined);
 
 		if (statusCode === 401) {
@@ -114,7 +114,7 @@ export async function makeApiRequest(
 			throw new NodeOperationError(this.getNode(), 'Access denied. Please check your permissions.');
 		}
 
-		// Ham hata nesnesi istek başlıklarını (token) içerebilir; yalnız gizlenmiş mesaj aktarılır
+		// The raw error object can contain request headers (token); only the redacted message is passed on
 		throw new NodeApiError(this.getNode(), { message: redact(String(error.message ?? 'Unknown error')) } as JsonObject, {
 			httpCode,
 		});
@@ -124,8 +124,8 @@ export async function makeApiRequest(
 		return Buffer.from(response as ArrayBuffer);
 	}
 
-	// Yalnız mesajlı gerçek hatalarda fırlat; { success:false, data:null } gibi mesajsız
-	// cevaplar (örneğin getCalls/{callId} bulunamadı) olduğu gibi çıktı olarak döner
+	// Only throw for real errors that carry a message; responses without one, such as { success:false, data:null }
+	// (e.g. getCalls/{callId} not found), are returned as output unchanged
 	if (response?.success === false && response.message) {
 		const safeResponse = redact(response);
 		throw new NodeApiError(this.getNode(), safeResponse as JsonObject, {
