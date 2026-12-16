@@ -1,8 +1,8 @@
 # @maytapi/n8n-nodes-maytapi
 
-This is an n8n community node. It lets you use the [Maytapi](https://maytapi.com/) WhatsApp API in your n8n workflows.
+This is an n8n community node. It lets you use the [Maytapi](https://maytapi.com/) WhatsApp Unofficial API in your n8n workflows.
 
-Maytapi is a WhatsApp API that lets you send and receive WhatsApp messages and manage contacts, groups, communities, channels and stories through REST endpoints.
+Maytapi is a WhatsApp Unofficial API that lets you send and receive WhatsApp messages and manage contacts, groups, communities, channels and stories through REST endpoints. It uses your own WhatsApp number over the WhatsApp Web protocol; no Meta approval or Business Manager account is required. Maytapi is not the official WhatsApp Business API and is not affiliated with WhatsApp or Meta.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
